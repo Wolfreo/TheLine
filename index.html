@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PathWars — Le jeu de chemin stratégique</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d0d14;--surface:#161622;--surface2:#1e1e2e;--border:#2a2a3e;
+  --blue:#3a8eff;--red:#ff4a4a;--gold:#ffd700;--purple:#b39ddb;--green:#00e676;
+  --text:#e0e0f0;--dim:#6b6b8a;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(16px);background:rgba(13,13,20,.85);border-bottom:1px solid var(--border);padding:0 40px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-links{display:flex;gap:28px}
+.nav-links a{color:var(--dim);text-decoration:none;font-size:14px;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{background:var(--blue);color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;transition:opacity .2s}
+.nav-cta:hover{opacity:.85}
+
+/* ── HERO ── */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 20px 60px;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(58,142,255,.08) 0%,transparent 70%);pointer-events:none}
+.hero-badge{background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:6px 16px;font-size:12px;color:var(--purple);letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;display:inline-block}
+.hero h1{font-size:clamp(52px,10vw,96px);font-weight:900;letter-spacing:-4px;line-height:.95;background:linear-gradient(135deg,var(--blue) 0%,#a78bff 50%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:24px}
+.hero-sub{font-size:clamp(16px,2.5vw,22px);color:var(--dim);max-width:560px;line-height:1.6;margin-bottom:40px}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn-primary{background:linear-gradient(135deg,var(--blue),#5b4fff);color:#fff;padding:14px 36px;border-radius:10px;text-decoration:none;font-size:16px;font-weight:700;transition:transform .15s,opacity .15s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary:hover{transform:translateY(-2px);opacity:.92}
+.btn-secondary{background:transparent;color:var(--text);padding:14px 36px;border-radius:10px;text-decoration:none;font-size:16px;font-weight:600;border:1px solid var(--border);transition:border-color .2s,color .2s}
+.btn-secondary:hover{border-color:var(--blue);color:var(--blue)}
+.hero-canvas-preview{margin-top:60px;border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 0 80px rgba(58,142,255,.12);max-width:680px;width:100%}
+canvas#previewCanvas{display:block;width:100%;height:220px}
+
+/* ── STATS ── */
+.stats{display:flex;justify-content:center;gap:48px;padding:48px 20px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.stat{text-align:center}
+.stat-val{font-size:36px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{font-size:13px;color:var(--dim);margin-top:4px}
+
+/* ── FEATURES ── */
+.section{padding:80px 20px;max-width:1100px;margin:0 auto}
+.section-tag{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--purple);margin-bottom:12px}
+.section-title{font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px;margin-bottom:16px}
+.section-sub{font-size:16px;color:var(--dim);max-width:520px;line-height:1.6}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:48px}
+.feature-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;transition:border-color .2s,transform .2s}
+.feature-card:hover{border-color:var(--blue);transform:translateY(-3px)}
+.feature-icon{font-size:32px;margin-bottom:14px;display:block}
+.feature-card h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.feature-card p{font-size:14px;color:var(--dim);line-height:1.6}
+
+/* ── BONUS SHOWCASE ── */
+.bonus-section{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:80px 20px}
+.bonus-inner{max-width:1100px;margin:0 auto}
+.bonus-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:48px}
+.bonus-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;transition:border-color .2s}
+.bonus-card:hover{border-color:var(--purple)}
+.bonus-card .bicon{font-size:36px;display:block;margin-bottom:12px}
+.bonus-card h4{font-size:14px;font-weight:700;margin-bottom:6px;color:var(--purple)}
+.bonus-card p{font-size:12px;color:var(--dim);line-height:1.5}
+
+/* ── HOW TO PLAY ── */
+.howto{padding:80px 20px;max-width:800px;margin:0 auto}
+.steps{display:flex;flex-direction:column;gap:24px;margin-top:48px}
+.step{display:flex;gap:20px;align-items:flex-start}
+.step-num{flex:0 0 40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff}
+.step-content h3{font-size:16px;font-weight:700;margin-bottom:6px}
+.step-content p{font-size:14px;color:var(--dim);line-height:1.6}
+
+/* ── ZONES ── */
+.zones-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:40px}
+.zone-card{background:var(--surface);border-radius:10px;padding:16px;text-align:center;border:1px solid var(--border)}
+.zone-card .zval{font-size:24px;font-weight:800;margin-bottom:6px}
+.zone-card p{font-size:12px;color:var(--dim)}
+.zone-card.gold .zval{color:var(--gold)}
+.zone-card.green .zval{color:var(--green)}
+.zone-card.red .zval{color:var(--red)}
+.zone-card.purple .zval{color:var(--purple)}
+.zone-card.dark .zval{color:#ff6666}
+
+/* ── CTA ── */
+.cta-section{padding:100px 20px;text-align:center;position:relative;overflow:hidden}
+.cta-bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 80% at 50% 50%,rgba(91,79,255,.1) 0%,transparent 70%);pointer-events:none}
+.cta-section h2{font-size:clamp(32px,5vw,56px);font-weight:900;letter-spacing:-2px;margin-bottom:20px}
+.cta-section p{font-size:18px;color:var(--dim);margin-bottom:36px}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);padding:32px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+footer .flogo{font-size:16px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+footer p{font-size:13px;color:var(--dim)}
+
+/* ── ANIM ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{opacity:0;animation:fadeUp .7s ease forwards}
+.delay-1{animation-delay:.1s}.delay-2{animation-delay:.2s}.delay-3{animation-delay:.35s}.delay-4{animation-delay:.5s}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">PathWars</div>
+  <div class="nav-links">
+    <a href="#features">Fonctionnalités</a>
+    <a href="#bonus">Bonus</a>
+    <a href="#howto">Comment jouer</a>
+  </div>
+  <a href="game.html" class="nav-cta">▶ Jouer</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-badge fade-up">Jeu de stratégie 2 joueurs</div>
+  <h1 class="fade-up delay-1">Path<br>Wars</h1>
+  <p class="hero-sub fade-up delay-2">Deux joueurs, un seul chemin. Construisez ensemble, récoltez plus que l'adversaire. Chaque segment compte.</p>
+  <div class="hero-btns fade-up delay-3">
+    <a href="game.html" class="btn-primary">▶ Jouer maintenant</a>
+    <a href="#howto" class="btn-secondary">Comment jouer ?</a>
+  </div>
+  <div class="hero-canvas-preview fade-up delay-4">
+    <canvas id="previewCanvas"></canvas>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><div class="stat-val">2</div><div class="stat-label">Joueurs</div></div>
+  <div class="stat"><div class="stat-val">18×18</div><div class="stat-label">Grille de jeu</div></div>
+  <div class="stat"><div class="stat-val">10</div><div class="stat-label">Points max sur la carte</div></div>
+  <div class="stat"><div class="stat-val">5</div><div class="stat-label">Types de bonus</div></div>
+  <div class="stat"><div class="stat-val">8</div><div class="stat-label">Directions de déplacement</div></div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-tag">Gameplay</div>
+  <h2 class="section-title">Simple à apprendre,<br>difficile à maîtriser</h2>
+  <p class="section-sub">Un concept minimal qui cache une profondeur stratégique surprenante.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feature-icon">🧠</span>
+      <h3>Stratégie pure</h3>
+      <p>Chaque segment tracé bloque l'adversaire et ouvre (ou ferme) vos propres options. Anticipez ou perdez.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎲</span>
+      <h3>Carte aléatoire</h3>
+      <p>Zones de score, bonus, obstacles et mystères générés à chaque partie. Aucune partie ne se ressemble.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">⚡</span>
+      <h3>Bonus actifs</h3>
+      <p>Ramassez des bonus sur la carte et activez-les au moment où vous en avez le plus besoin.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🤖</span>
+      <h3>IA en 3 niveaux</h3>
+      <p>Facile, Moyen ou Difficile. L'IA difficile anticipe plusieurs coups pour vous piéger.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">↗️</span>
+      <h3>8 directions</h3>
+      <p>Mouvements horizontaux, verticaux et diagonaux. Les croisements de diagonales sont interdits.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">✨</span>
+      <h3>Animations fluides</h3>
+      <p>Zones pulsantes, chemin lumineux, bonus flottants — tout est animé en temps réel.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ZONES -->
+<section class="section">
+  <div class="section-tag">Zones sur la carte</div>
+  <h2 class="section-title">Ce que vous trouverez</h2>
+  <p class="section-sub">Passez sur un nœud pour déclencher son effet. Maximum 10 points disponibles par partie.</p>
+  <div class="zones-grid">
+    <div class="zone-card gold"><div class="zval">+1</div><p>Zone classique — 4 sur la carte</p></div>
+    <div class="zone-card green"><div class="zval">+2</div><p>Zone bonus — 3 sur la carte, valent double</p></div>
+    <div class="zone-card red"><div class="zval">-1</div><p>Zone malus — vous fait perdre un point</p></div>
+    <div class="zone-card purple"><div class="zval">❓</div><p>Mystère — effet aléatoire au passage</p></div>
+    <div class="zone-card dark"><div class="zval">✕</div><p>Obstacle — nœud bloqué, inaccessible</p></div>
+  </div>
+</section>
+
+<!-- BONUS -->
+<section class="bonus-section" id="bonus">
+  <div class="bonus-inner">
+    <div class="section-tag">Bonus</div>
+    <h2 class="section-title">Un de chaque par partie</h2>
+    <p class="section-sub">Ramassez un bonus pour l'ajouter à votre inventaire. Activez-le quand vous voulez pendant votre tour.</p>
+    <div class="bonus-grid">
+      <div class="bonus-card">
+        <span class="bicon">⚡</span>
+        <h4>Accélération</h4>
+        <p>Posez 2 segments par tour pendant 2 tours. Plafonné à 3 utilisations. Placé loin des zones de score.</p>
+      </div>
+      <div class="bonus-card">
+        <span class="bicon">🌀</span>
+        <h4>Téléportation</h4>
+        <p>L'extrémité du chemin repart au point exactement opposé par symétrie centrale. Nouveau départ stratégique.</p>
+      </div>
+      <div class="bonus-card">
+        <span class="bicon">⭐</span>
+        <h4>Double score</h4>
+        <p>Le prochain point que vous ramassez vaut ×2. Combinez avec une zone +2 pour 4 points d'un coup.</p>
+      </div>
+      <div class="bonus-card">
+        <span class="bicon">🏠</span>
+        <h4>Retour au centre</h4>
+        <p>Replace l'extrémité du chemin au nœud central de la grille. Idéal pour se repositionner ou fuir une impasse.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW TO PLAY -->
+<section class="howto" id="howto">
+  <div class="section-tag">Règles</div>
+  <h2 class="section-title">Comment jouer</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h3>Départ au centre</h3>
+        <p>La partie commence au nœud central de la grille 18×18. Le joueur Bleu trace le premier segment.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h3>Tracez un segment</h3>
+        <p>À chaque tour, tracez un segment d'un nœud vers un nœud adjacent (8 directions). Le segment ne peut pas croiser un existant.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h3>Récoltez des points</h3>
+        <p>Si l'extrémité arrive sur une zone de score, vous gagnez ses points immédiatement. La zone disparaît ensuite.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <h3>Ramassez et activez des bonus</h3>
+        <p>Passez sur un bonus pour l'ajouter à votre inventaire. Cliquez dessus dans le HUD pour l'activer quand vous voulez.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <h3>Fin de partie</h3>
+        <p>La partie s'arrête quand plus aucun segment légal ne peut être tracé. Le joueur avec le plus de points gagne.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-bg"></div>
+  <h2>Prêt à jouer ?</h2>
+  <p>Gratuit, sans inscription, directement dans votre navigateur.</p>
+  <a href="game.html" class="btn-primary" style="font-size:18px;padding:16px 48px">▶ Lancer une partie</a>
+</section>
+
+<footer>
+  <div class="flogo">PathWars</div>
+  <p>Jeu de stratégie de chemin — 2 joueurs</p>
+</footer>
+
+<script>
+// ── Preview canvas animation ────────────────────────────────────────────────
+const cv = document.getElementById('previewCanvas');
+const ctx = cv.getContext('2d');
+
+function resize() {
+  cv.width = cv.offsetWidth;
+  cv.height = cv.offsetHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Simulated path for preview
+const demoPath = [
+  {x:.5,y:.5},{x:.52,y:.48},{x:.55,y:.45},{x:.58,y:.47},
+  {x:.61,y:.44},{x:.65,y:.44},{x:.68,y:.46},{x:.71,y:.43},
+  {x:.74,y:.41},{x:.72,y:.38},{x:.69,y:.36},{x:.66,y:.38},
+  {x:.63,y:.36},{x:.60,y:.33},{x:.57,y:.35},{x:.54,y:.38},
+  {x:.51,y:.40},{x:.48,y:.43},{x:.45,y:.41},{x:.42,y:.44},
+  {x:.39,y:.46},{x:.36,y:.48},{x:.38,y:.51},{x:.41,y:.53},
+  {x:.44,y:.56},{x:.47,y:.58},{x:.50,y:.60},{x:.53,y:.63},
+];
+const demoBlue  = demoPath.slice(0,14);
+const demoRed   = demoPath.slice(14);
+const demoZones = [{x:.72,y:.38,v:'+2',c:'#00e676'},{x:.36,y:.48,v:'+1',c:'#ffd700'},{x:.53,y:.63,v:'+1',c:'#ffd700'}];
+const demoBonus = [{x:.42,y:.44,t:'⚡'},{x:.60,y:.33,t:'🌀'}];
+const demoMyst  = [{x:.65,y:.44,t:'❓'}];
+
+function drawDemo(ts) {
+  const t = ts / 1000;
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle = '#1e1e2e'; ctx.lineWidth = .5;
+  for (let i=0;i<20;i++){
+    const xp=i/19*W, yp=i/19*H;
+    ctx.beginPath();ctx.moveTo(xp,0);ctx.lineTo(xp,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,yp);ctx.lineTo(W,yp);ctx.stroke();
+  }
+
+  // Zones
+  demoZones.forEach((z,i) => {
+    const x=z.x*W, y=z.y*H;
+    const r = 10+2*Math.sin(t*2+i);
+    const rgb = z.c==='#00e676'?'0,230,118':'255,215,0';
+    const g = ctx.createRadialGradient(x,y,r*.3,x,y,r*2);
+    g.addColorStop(0,`rgba(${rgb},.15)`);g.addColorStop(1,`rgba(${rgb},0)`);
+    ctx.beginPath();ctx.arc(x,y,r*2,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=`rgba(${rgb},.15)`;ctx.fill();
+    ctx.strokeStyle=z.c;ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=z.c;ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(z.v,x,y);
+  });
+
+  // Bonus
+  demoBonus.forEach((b,i)=>{
+    const x=b.x*W,y=b.y*H+2*Math.sin(t*2.4+i);
+    ctx.beginPath();ctx.arc(x,y,9+Math.sin(t*1.8+i),0,Math.PI*2);
+    ctx.fillStyle='rgba(179,157,219,.12)';ctx.fill();
+    ctx.strokeStyle='#b39ddb';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(b.t,x,y);
+  });
+  demoMyst.forEach((m,i)=>{
+    const x=m.x*W,y=m.y*H;
+    ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);
+    ctx.strokeStyle='#e040fb';ctx.lineWidth=1.2;ctx.setLineDash([3,3]);ctx.lineDashOffset=-t*15;ctx.stroke();ctx.setLineDash([]);
+    ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(m.t,x,y);
+  });
+
+  // Blue path
+  ctx.save();ctx.strokeStyle='rgba(58,142,255,.2)';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.beginPath();demoBlue.forEach((p,i)=>i?ctx.lineTo(p.x*W,p.y*H):ctx.moveTo(p.x*W,p.y*H));ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle='#3a8eff';ctx.lineWidth=2.5;ctx.lineCap='round';
+  ctx.beginPath();demoBlue.forEach((p,i)=>i?ctx.lineTo(p.x*W,p.y*H):ctx.moveTo(p.x*W,p.y*H));ctx.stroke();ctx.restore();
+
+  // Red path
+  ctx.save();ctx.strokeStyle='rgba(255,74,74,.2)';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.beginPath();demoRed.forEach((p,i)=>i?ctx.lineTo(p.x*W,p.y*H):ctx.moveTo(p.x*W,p.y*H));ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle='#ff4a4a';ctx.lineWidth=2.5;ctx.lineCap='round';
+  ctx.beginPath();demoRed.forEach((p,i)=>i?ctx.lineTo(p.x*W,p.y*H):ctx.moveTo(p.x*W,p.y*H));ctx.stroke();ctx.restore();
+
+  // Start dot
+  ctx.beginPath();ctx.arc(demoPath[0].x*W,demoPath[0].y*H,5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+
+  // Tip dot (animated)
+  const tip=demoRed[demoRed.length-1];
+  const tr=6+2.5*Math.sin(t*4);
+  ctx.save();
+  ctx.beginPath();ctx.arc(tip.x*W,tip.y*H,tr+5,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(255,74,74,${.2+.15*Math.sin(t*4)})`;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.arc(tip.x*W,tip.y*H,tr,0,Math.PI*2);
+  ctx.fillStyle='#ff4a4a';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+
+  requestAnimationFrame(drawDemo);
+}
+requestAnimationFrame(drawDemo);
+</script>
+</body>
+</html>
